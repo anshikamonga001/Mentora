@@ -99,7 +99,7 @@ function App() {
                   <Route
                     path="/mentors"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute allowedRoles={['student', 'tutor', 'admin']}>
                         <Mentors />
                       </ProtectedRoute>
                     }
@@ -107,7 +107,7 @@ function App() {
                   <Route
                     path="/mentors/:id"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute allowedRoles={['student', 'tutor', 'admin']}>
                         <Mentors />
                       </ProtectedRoute>
                     }

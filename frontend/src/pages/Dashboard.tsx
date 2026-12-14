@@ -212,6 +212,10 @@ const Dashboard: React.FC = () => {
         {icon:Users,        title:'Sessions',   desc:'My schedule',  link:'/sessions',    color:'#10b981',bg:'linear-gradient(135deg,#10b981,#059669)'},
         {icon:Award,        title:'Profile',    desc:'Update skills', link:'/profile',     color:'#8b5cf6',bg:'linear-gradient(135deg,#8b5cf6,#a855f7)'},
       ];
+      case 'freelancer': return [
+        {icon:Briefcase,    title:'Projects',  desc:'Browse gigs',    link:'/freelance',color:'#6366f1',bg:'linear-gradient(135deg,#6366f1,#8b5cf6)'},
+        {icon:Award,        title:'Portfolio', desc:'Update profile', link:'/profile',  color:'#10b981',bg:'linear-gradient(135deg,#10b981,#059669)'},
+      ];
       default: return [
         {icon:Briefcase,    title:'Projects',  desc:'Browse gigs',  link:'/freelance',color:'#6366f1',bg:'linear-gradient(135deg,#6366f1,#8b5cf6)'},
         {icon:Users,        title:'Mentors',   desc:'Find experts', link:'/mentors',  color:'#10b981',bg:'linear-gradient(135deg,#10b981,#059669)'},
@@ -239,7 +243,6 @@ const Dashboard: React.FC = () => {
       case 'freelancer': return [
         {path:'/dashboard',    label:'Dashboard',    icon:LayoutDashboard},
         {path:'/freelance',    label:'Projects',     icon:Briefcase},
-        {path:'/mentors',      label:'Find Mentors', icon:Users},
         {path:'/profile',      label:'Portfolio',    icon:Activity},
       ];
       default: return [ // student

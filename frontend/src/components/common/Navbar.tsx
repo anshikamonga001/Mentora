@@ -531,9 +531,11 @@ const Navbar: React.FC = () => {
                           <DropdownItem onClick={() => { navigate('/profile'); setShowUserMenu(false); }}>
                             <Users size={16} /> Profile
                           </DropdownItem>
-                          <DropdownItem onClick={() => { navigate('/sessions'); setShowUserMenu(false); }}>
-                            <Sparkles size={16} /> My Sessions
-                          </DropdownItem>
+                          {user.role !== 'freelancer' && (
+                            <DropdownItem onClick={() => { navigate('/sessions'); setShowUserMenu(false); }}>
+                              <Sparkles size={16} /> My Sessions
+                            </DropdownItem>
+                          )}
                           <DropdownDivider />
                           <DropdownItem onClick={handleLogout} style={{ color: '#ef4444' }}>
                             <LogOut size={16} /> Sign out

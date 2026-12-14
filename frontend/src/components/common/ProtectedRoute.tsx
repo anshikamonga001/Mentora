@@ -6,6 +6,7 @@ interface ProtectedRouteProps {
   children: React.ReactNode;
   requireAuth?: boolean;
   requiredRole?: string;
+  allowedRoles?: string[];
   redirectTo?: string;
 }
 
@@ -13,6 +14,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   requireAuth = true,
   requiredRole,
+  allowedRoles,
   redirectTo = '/login'
 }) => {
   const { user, isLoading } = useAuth();
@@ -41,6 +43,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // If specific role is required but user doesn't have it
   if (requiredRole && user?.role !== requiredRole) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
+  // If allowedRoles is specified, restrict access to those roles
+  if (allowedRoles && (!user || !allowedRoles.includes(user.role))) {
     return <Navigate to="/unauthorized" replace />;
   }
 

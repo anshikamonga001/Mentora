@@ -4,7 +4,8 @@ import express from "express";
 import Session from "../models/Session.js";
 import User from "../models/User.js";
 import { auth } from "../middleware/auth.js";
-import { google } from "googleapis";
+import { OAuth2Client } from "google-auth-library";
+import { calendar_v3 } from "googleapis/build/src/apis/calendar/v3.js";
 
 const router = express.Router();
 
@@ -70,7 +71,7 @@ router.post("/", auth, async (req, res) => {
 
     if (mentor?.google?.accessToken) {
       try {
-        const oauth2Client = new google.auth.OAuth2(
+        const oauth2Client = new OAuth2Client(
           process.env.GOOGLE_CLIENT_ID,
           process.env.GOOGLE_CLIENT_SECRET
         );
@@ -80,8 +81,7 @@ router.post("/", auth, async (req, res) => {
           refresh_token: mentor.google.refreshToken,
         });
 
-        const calendar = google.calendar({
-          version: "v3",
+        const calendar = new calendar_v3.Calendar({
           auth: oauth2Client,
         });
 
@@ -144,22 +144,35 @@ router.post("/", auth, async (req, res) => {
 
 
 router.post("/:id/book", auth, async (req, res) => {
-  const session = await Session.findById(req.params.id);
-  if (!session) {
-    return res.status(404).json({ success: false });
+  try {
+    const session = await Session.findById(req.params.id);
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Session not found" });
+    }
+
+    if (session.isBooked) {
+      return res.json({ success: false, message: "Already booked" });
+    }
+
+    // Automatically generate a mock Google Meet link if none exists
+    if (!session.meetLink) {
+      const r1 = Math.random().toString(36).substring(2, 5);
+      const r2 = Math.random().toString(36).substring(2, 6);
+      const r3 = Math.random().toString(36).substring(2, 5);
+      session.meetLink = `https://meet.google.com/${r1}-${r2}-${r3}`;
+    }
+
+    session.isBooked = true;
+    await session.save();
+
+    res.json({
+      success: true,
+      meetLink: session.meetLink,
+    });
+  } catch (err) {
+    console.error("Booking error:", err);
+    res.status(500).json({ success: false, message: "Failed to book session" });
   }
-
-  if (session.isBooked) {
-    return res.json({ success: false, message: "Already booked" });
-  }
-
-  session.isBooked = true;
-  await session.save();
-
-  res.json({
-    success: true,
-    meetLink: session.meetLink,
-  });
 });
 
 export default router;

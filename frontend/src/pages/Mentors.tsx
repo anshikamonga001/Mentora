@@ -5,7 +5,6 @@ import { Video, Clock, Users, Star, Calendar, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import SessionBookingModal from '../components/booking/SessionBookingModal';
 import { Avatar } from '../components/ui/Avatar';
-import { Badge } from '../components/ui/Badge';
 
 /* ── Styles ── */
 const Page = styled.div`min-height:100vh;background:#f8fafc;padding-top:68px;`;
@@ -127,10 +126,17 @@ const Mentors: React.FC = () => {
 
   useEffect(() => { fetchSessions(); }, []);
 
-  const filtered = mentorsData.filter(m =>
-    m.mentor?.name?.toLowerCase().includes(search.toLowerCase()) ||
-    (m.mentor?.skills && m.mentor.skills.some((sk:string) => sk.toLowerCase().includes(search.toLowerCase())))
-  );
+  const query = search.trim().toLowerCase();
+  const filtered = mentorsData.filter(m => {
+    if (!query) return true;
+    return (
+      m.mentor?.name?.toLowerCase().includes(query) ||
+      m.mentor?.title?.toLowerCase().includes(query) ||
+      m.mentor?.bio?.toLowerCase().includes(query) ||
+      (Array.isArray(m.mentor?.skills) && m.mentor.skills.some((sk: string) => sk.toLowerCase().includes(query))) ||
+      (Array.isArray(m.sessions) && m.sessions.some((s: any) => s.topic?.toLowerCase().includes(query)))
+    );
+  });
 
   return (
     <Page>
@@ -141,7 +147,7 @@ const Mentors: React.FC = () => {
           <PageSub>Book a 1:1 session with expert mentors. Learn faster, grow smarter.</PageSub>
           <SearchRow>
             <SearchIco><Search size={16}/></SearchIco>
-            <SearchInput placeholder="Search by mentor or topic…" value={search} onChange={e=>setSearch(e.target.value)}/>
+            <SearchInput placeholder="Search by mentor, skill, or topic…" value={search} onChange={e=>setSearch(e.target.value)}/>
           </SearchRow>
         </TopInner>
       </TopBand>

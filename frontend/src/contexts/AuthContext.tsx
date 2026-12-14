@@ -16,6 +16,10 @@ interface User {
   email: string;
   role: "student" | "tutor" | "freelancer" | "admin";
   avatar?: string;
+  phone?: string;
+  location?: string;
+  bio?: string;
+  skills?: string[];
   isVerified: boolean;
   xp: number;
   level: number;

@@ -36,6 +36,29 @@ const userSchema = new mongoose.Schema(
 
     avatar: String,
 
+    phone: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    location: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    bio: {
+      type: String,
+      maxlength: 500,
+      default: "",
+    },
+
+    skills: {
+      type: [String],
+      default: [],
+    },
+
     role: {
       type: String,
       enum: ["student", "tutor", "freelancer", "admin"],

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { motion } from 'framer-motion';
 import {
@@ -6,7 +6,9 @@ import {
   Award, Star, Briefcase, BookOpen, Users,
   Camera, Shield, Settings, Bell, Lock, CheckCircle
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { usersAPI } from '../services/api';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { ProgressBar } from '../components/ui/Avatar';
@@ -136,16 +138,75 @@ const Toggle = styled.input`
 `;
 
 const Profile: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [tab, setTab] = useState<'personal'|'achievements'|'settings'>('personal');
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({
-    name: user?.name||'', email: user?.email||'',
-    phone:'', location:'', bio:'', skills:''
+  const [saving, setSaving] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const buildFormFromUser = () => ({
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    location: user?.location || '',
+    bio: user?.bio || '',
+    skills: Array.isArray(user?.skills) ? (user?.skills?.join(', ') || '') : '',
   });
+  const [form, setForm] = useState(buildFormFromUser);
+
+  useEffect(() => {
+    setForm({
+      name: user?.name || '',
+      email: user?.email || '',
+      phone: user?.phone || '',
+      location: user?.location || '',
+      bio: user?.bio || '',
+      skills: Array.isArray(user?.skills) ? (user?.skills?.join(', ') || '') : '',
+    });
+  }, [user]);
 
   const onChange = (e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>) =>
     setForm(p=>({...p,[e.target.name]:e.target.value}));
+
+  const handleReset = () => {
+    setForm(buildFormFromUser());
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim() || form.name.trim().length < 2) {
+      toast.error('Full name must be at least 2 characters');
+      return;
+    }
+    if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email.trim())) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        location: form.location.trim(),
+        bio: form.bio.trim(),
+        skills: form.skills
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean),
+      };
+      const res = await usersAPI.updateProfile(payload);
+      if (res.data.success && res.data.user) {
+        updateUser(res.data.user);
+        toast.success('Profile updated successfully!');
+      } else {
+        toast.error(res.data.message || 'Failed to update profile');
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const getStats = () => {
     switch(user?.role) {
@@ -195,15 +256,22 @@ const Profile: React.FC = () => {
                   <Shield size={10}/> {user?.role ? user.role.charAt(0).toUpperCase()+user.role.slice(1) : 'Member'}
                 </Badge>
               </div>
-              <UserBio>Passionate about learning and sharing knowledge. Always ready to help others grow and succeed.</UserBio>
+              <UserBio>{user?.bio || 'Passionate about learning and sharing knowledge. Always ready to help others grow and succeed.'}</UserBio>
               <StatsRow>
                 {stats.map(s=>(
                   <StatItem key={s.l}><StatVal>{s.v}</StatVal><StatLbl>{s.l}</StatLbl></StatItem>
                 ))}
               </StatsRow>
             </NameBlock>
-            <EditBtn whileHover={{scale:1.02}} whileTap={{scale:.97}} onClick={()=>setEditing(!editing)}>
-              <Edit3 size={15}/> {editing?'Cancel':'Edit Profile'}
+            <EditBtn
+              whileHover={{scale:1.02}}
+              whileTap={{scale:.97}}
+              onClick={() => {
+                setTab('personal');
+                setTimeout(() => nameInputRef.current?.focus(), 50);
+              }}
+            >
+              <Edit3 size={15}/> Edit Profile
             </EditBtn>
           </HeaderRow>
 
@@ -225,38 +293,38 @@ const Profile: React.FC = () => {
 
         {tab==='personal'&&(
           <Panel initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.3}}>
-            <Grid2>
-              <FGroup>
-                <FLabel>Full Name</FLabel>
-                <FInput name="name" value={form.name} onChange={onChange} disabled={!editing} $disabled={!editing}/>
+            <form onSubmit={handleSave}>
+              <Grid2>
+                <FGroup>
+                  <FLabel>Full Name</FLabel>
+                  <FInput ref={nameInputRef} name="name" value={form.name} onChange={onChange} placeholder="Your full name"/>
+                </FGroup>
+                <FGroup>
+                  <FLabel>Email</FLabel>
+                  <FInput name="email" type="email" value={form.email} onChange={onChange} placeholder="you@example.com"/>
+                </FGroup>
+                <FGroup>
+                  <FLabel>Phone</FLabel>
+                  <FInput name="phone" type="tel" value={form.phone} onChange={onChange} placeholder="+91 98765 43210"/>
+                </FGroup>
+                <FGroup>
+                  <FLabel>Location</FLabel>
+                  <FInput name="location" value={form.location} onChange={onChange} placeholder="City, Country"/>
+                </FGroup>
+              </Grid2>
+              <FGroup style={{marginTop:'1rem'}}>
+                <FLabel>Bio</FLabel>
+                <FTextarea name="bio" value={form.bio} onChange={onChange} placeholder="Tell the community about yourself…"/>
               </FGroup>
-              <FGroup>
-                <FLabel>Email</FLabel>
-                <FInput name="email" type="email" value={form.email} onChange={onChange} disabled={!editing} $disabled={!editing}/>
+              <FGroup style={{marginTop:'1rem'}}>
+                <FLabel>Skills <span style={{color:'#94a3b8',fontWeight:400}}>(comma separated)</span></FLabel>
+                <FInput name="skills" value={form.skills} onChange={onChange} placeholder="JavaScript, React, Python…"/>
               </FGroup>
-              <FGroup>
-                <FLabel>Phone</FLabel>
-                <FInput name="phone" type="tel" value={form.phone} onChange={onChange} disabled={!editing} $disabled={!editing} placeholder="+91 98765 43210"/>
-              </FGroup>
-              <FGroup>
-                <FLabel>Location</FLabel>
-                <FInput name="location" value={form.location} onChange={onChange} disabled={!editing} $disabled={!editing} placeholder="City, Country"/>
-              </FGroup>
-            </Grid2>
-            <FGroup style={{marginTop:'1rem'}}>
-              <FLabel>Bio</FLabel>
-              <FTextarea name="bio" value={form.bio} onChange={onChange} disabled={!editing} $disabled={!editing} placeholder="Tell the community about yourself…"/>
-            </FGroup>
-            <FGroup style={{marginTop:'1rem'}}>
-              <FLabel>Skills <span style={{color:'#94a3b8',fontWeight:400}}>(comma separated)</span></FLabel>
-              <FInput name="skills" value={form.skills} onChange={onChange} disabled={!editing} $disabled={!editing} placeholder="JavaScript, React, Python…"/>
-            </FGroup>
-            {editing&&(
               <BtnRow>
-                <SecBtn whileTap={{scale:.97}} onClick={()=>setEditing(false)}><X size={15}/>Cancel</SecBtn>
-                <PrimaryBtn whileTap={{scale:.97}} onClick={()=>setEditing(false)}><Save size={15}/>Save Changes</PrimaryBtn>
+                <SecBtn type="button" whileTap={{scale:.97}} onClick={handleReset}><X size={15}/>Reset</SecBtn>
+                <PrimaryBtn type="submit" disabled={saving} whileTap={{scale:.97}}><Save size={15}/>{saving ? 'Saving…' : 'Save Changes'}</PrimaryBtn>
               </BtnRow>
-            )}
+            </form>
           </Panel>
         )}
 

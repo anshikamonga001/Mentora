@@ -114,29 +114,26 @@ const SessionBookingModal: React.FC<Props> = ({
       setLoading(true);
 
       const res = await fetch(
-        `${BACKEND}/api/payments/create-checkout-session`,
+        `${BACKEND}/api/sessions/${session._id}/book`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-          body: JSON.stringify({ sessionId: session._id }),
         }
       );
 
       const data = await res.json();
-      if (data.success && data.url) {
-        window.location.href = data.url;
-      } else if (data.success && data.devBooking) {
-        // Option A: Redirect to Mock Payment page
-        navigate(`/mock-payment/${session._id}`);
+      if (data.success) {
+        setMeetLink(data.meetLink || null);
+        setBookingComplete(true);
       } else {
-        alert(data.message || "Failed to initiate payment");
+        alert(data.message || "Failed to book session");
       }
     } catch (err) {
       console.error(err);
-      alert("Payment initiation failed");
+      alert("Booking failed");
     } finally {
       setLoading(false);
     }
@@ -171,7 +168,7 @@ const SessionBookingModal: React.FC<Props> = ({
             <Price>₹{session.price}</Price>
 
             <Button disabled={loading} onClick={handleBookSession}>
-              {loading ? "Booking..." : "Pay & Book Session"}
+              {loading ? "Booking..." : "Book Session"}
             </Button>
           </>
         )}

@@ -28,9 +28,6 @@ const LeftGrid = styled.div`
   background-image:linear-gradient(rgba(99,102,241,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,.04) 1px,transparent 1px);
   background-size:44px 44px;pointer-events:none;
 `;
-const BrandRow = styled.div`display:flex;align-items:center;gap:.625rem;margin-bottom:3rem;position:relative;z-index:1;`;
-const BrandIcon = styled.div`width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.1rem;box-shadow:0 4px 16px rgba(99,102,241,.4);`;
-const BrandName = styled.div`font-size:1.125rem;font-weight:800;color:#f8fafc;letter-spacing:-.03em;`;
 const LeftContent = styled.div`position:relative;z-index:1;`;
 const LeftTitle = styled.h1`
   font-size:2.25rem;font-weight:900;letter-spacing:-.04em;color:#f8fafc;margin-bottom:1rem;line-height:1.1;
@@ -166,7 +163,6 @@ const Register: React.FC = () => {
         <LeftGrid/>
         <LeftOrb $s={400} $t="-20%" $l="-15%" $c="#6366f1"/>
         <LeftOrb $s={300} $t="50%"  $l="55%"  $c="#8b5cf6"/>
-        <BrandRow><BrandIcon>M</BrandIcon><BrandName>Mentora</BrandName></BrandRow>
         <LeftContent>
           <LeftTitle>Start your<br/><span>learning journey</span></LeftTitle>
           <LeftSub>Join 12,000+ students, tutors, and freelancers already growing on Mentora.</LeftSub>

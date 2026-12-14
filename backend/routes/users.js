@@ -43,6 +43,21 @@ router.put('/profile', [
     .trim()
     .isLength({ min: 2, max: 50 })
     .withMessage('Name must be between 2 and 50 characters'),
+  body('email')
+    .optional()
+    .isEmail()
+    .normalizeEmail()
+    .withMessage('Please enter a valid email'),
+  body('phone')
+    .optional()
+    .trim()
+    .isLength({ max: 30 })
+    .withMessage('Phone number cannot exceed 30 characters'),
+  body('location')
+    .optional()
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Location cannot exceed 100 characters'),
   body('bio')
     .optional()
     .isLength({ max: 500 })
@@ -70,14 +85,14 @@ router.put('/profile', [
     if (!errors.isEmpty()) {
       return res.status(400).json({
         success: false,
-        message: 'Validation failed',
+        message: errors.array()[0]?.msg || 'Validation failed',
         errors: errors.array()
       });
     }
 
     const allowedUpdates = [
-      'name', 'bio', 'college', 'year', 'branch', 'skills', 'interests',
-      'socialLinks', 'preferences'
+      'name', 'email', 'phone', 'location', 'bio', 'college', 'year', 'branch',
+      'skills', 'interests', 'socialLinks', 'preferences'
     ];
 
     const updates = {};
@@ -87,11 +102,24 @@ router.put('/profile', [
       }
     });
 
+    if (updates.email) {
+      const existingEmailUser = await User.findOne({
+        email: updates.email,
+        _id: { $ne: req.userDoc._id }
+      });
+      if (existingEmailUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'This email is already in use by another account'
+        });
+      }
+    }
+
     const user = await User.findByIdAndUpdate(
       req.userDoc._id,
       { $set: updates },
       { new: true, runValidators: true }
-    );
+    ).select('-password');
 
     if (!user) {
       return res.status(404).json({
